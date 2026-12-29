@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Login Karyawan | Mitra Bisnis Logistik</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../sistem.css">
+<style>
+body{min-height:100vh;display:grid;place-items:center;background:#062a66;padding:16px}
+form{width:min(360px,100%);display:grid;gap:12px;text-align:center}
+form img{height:70px;margin:auto}
+label{text-align:left}
+#pesan{color:#b3202a;min-height:1.4em;font-size:13px}
+</style>
+</head>
+<body>
+<form class="card" id="f">
+  <img src="../assets/logo.png" alt="">
+  <h2 id="judul">Login Karyawan</h2>
+  <p class="muted" id="info"></p>
+  <label>Password<input type="password" id="pw" required autofocus></label>
+  <label id="ulang" hidden>Ulangi password<input type="password" id="pw2"></label>
+  <button class="primary" id="tombol">Masuk</button>
+  <p id="pesan" role="alert"></p>
+  <a href="../index.html">← Kembali ke website</a>
+</form>
+<script>
+// Kunci untuk komputer kantor. Password disimpan sebagai hash di browser ini saja, bukan login server.
+const $ = id => document.getElementById(id);
+const simpanan = JSON.parse(localStorage.getItem('mbl-admin') || 'null');
+if (!simpanan) {
+  $('judul').textContent = 'Buat Password Karyawan';
+  $('info').textContent = 'Pertama kali dipakai di komputer ini. Minimal 6 karakter, jangan sampai lupa.';
+  $('ulang').hidden = false; $('pw2').required = true; $('tombol').textContent = 'Simpan & masuk';
+}
+const hash = async (pw, salt) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + pw)))].map(b => b.toString(16).padStart(2, '0')).join('');
+$('f').onsubmit = async e => {
+  e.preventDefault();
+  const pw = $('pw').value;
+  if (!simpanan) {
+    if (pw.length < 6) return $('pesan').textContent = 'Password minimal 6 karakter.';
+    if (pw !== $('pw2').value) return $('pesan').textContent = 'Kedua password tidak sama.';
+    const salt = crypto.randomUUID();
+    localStorage.setItem('mbl-admin', JSON.stringify({ salt, hash: await hash(pw, salt) }));
+  } else if (await hash(pw, simpanan.salt) !== simpanan.hash) return $('pesan').textContent = 'Password salah.';
+  sessionStorage.setItem('mbl-masuk', '1');
+  location.replace('../sistem.html');
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<script>if (!sessionStorage.getItem('mbl-masuk')) location.replace('loginadmin/index.html');</script>
+<title>Sistem AWB | Mitra Bisnis Logistik</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="sistem.css">
+<link rel="stylesheet" href="cetak.css">
+<style id="pagesize"></style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <a href="index.html"><img src="assets/logo.png" alt="">Sistem AWB</a>
+    <nav>
+      <button data-tab="buat">Buat AWB</button>
+      <button data-tab="daftar">Daftar Resi</button>
+      <button data-tab="scan">Scan Gudang</button>
+      <button data-tab="tagihan">Tagihan</button>
+      <button data-tab="tarif">Tarif</button>
+      <button data-tab="atur">Pengaturan</button>
+      <button onclick="sessionStorage.removeItem('mbl-masuk');location.replace('loginadmin/index.html')">Keluar</button>
+    </nav>
+  </header>
+  <main id="view"></main>
+</div>
+<div id="preview" hidden>
+  <div class="bar">
+    <strong id="pvTitle"></strong>
+    <span id="pvHint"></span>
+    <b id="pvPrinter"></b>
+    <button class="primary" id="pvPrint">Cetak</button>
+    <button id="pvClose">Tutup</button>
+  </div>
+  <div id="sheets"></div>
+</div>
+<script src="lib/xlsx.js"></script>
+<script src="lib/barcode.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="hitung.js"></script>
+<script src="cetak.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

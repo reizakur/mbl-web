@@ -1,0 +1,78 @@
+.page{background:#fff;color:#000;overflow:hidden;flex:none;font-family:Cambria,Georgia,serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+
+/* Label stiker 100x145 */
+.label{width:100mm;height:145mm;padding:3mm;display:flex;flex-direction:column;text-align:center;line-height:1.2}
+.label>*{border:solid #000;border-width:0 .5mm .5mm}
+.label>:first-child{border-top-width:.5mm}
+.label .air{height:15mm;display:flex;align-items:center;justify-content:center;font-size:8mm;font-weight:700}
+.label .air img{max-height:12mm;max-width:80mm}
+.label .two{display:grid;grid-template-columns:1fr 1fr}
+.label .two>div+div{border-left:.5mm solid #000}
+.label .two:nth-child(2){height:36mm}
+.label .two:nth-child(2)>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3mm}
+.label .qr svg{width:31mm;height:31mm}
+.label small{font-size:3.3mm;font-weight:700}
+.label .big{font-size:9mm}
+.label .cap{font-size:3.3mm;font-weight:700}
+.label .awb{font-size:10mm;font-weight:700;white-space:nowrap}
+.label .flight{font-size:4.6mm;font-weight:700}
+.label .huge{font-size:12mm;font-weight:700}
+.label .mid{font-size:8mm;font-weight:700}
+.label .bars{flex:1;min-height:0;padding:1.5mm 5mm}
+.label .bars svg{width:100%;height:100%;display:block}
+.label .agent{font-size:3.2mm;font-weight:700;padding:.5mm}
+.label .goods{font-size:5.5mm;font-weight:700;padding:.8mm;white-space:nowrap;overflow:hidden}
+
+/* Struk */
+.struk{font:3.4mm/1.35 Arial,sans-serif;padding:4mm}
+.struk.w100{width:100mm;height:145mm}
+.struk.w80{width:80mm;min-height:150mm;padding:3mm 5mm}
+.struk .c{text-align:center}
+.struk img{height:11mm;display:block;margin:auto}
+.struk hr{border:0;border-top:.3mm dashed #000;margin:1.2mm 0}
+.struk table{width:100%;border-collapse:collapse}
+.struk td{padding:0;vertical-align:top;white-space:normal;border:0}
+.struk td+td{text-align:right;padding-left:2mm}
+.struk .tot{font-size:5mm;font-weight:700;border-top:.5mm solid #000;border-bottom:.5mm solid #000;margin:1.2mm 0}
+
+/* Surat tanda kirim, A5 mendatar */
+.surat{width:210mm;height:147mm;font-family:Arial,sans-serif;font-size:3mm;line-height:1.35;color:#0a2f75;padding:5mm 7mm 0;display:flex;flex-direction:column;gap:2.5mm;position:relative}
+.kop{display:flex;gap:5mm;align-items:center;border-bottom:1mm solid #0a3d91;padding-bottom:2mm}
+.kop img{height:22mm}
+.kop h1{font:700 7mm Cambria,Georgia,serif}
+.surat .kantor{display:flex;gap:8mm}
+.surat h2{align-self:center;background:#0a3d91;color:#fff;border-radius:2mm;padding:.5mm 14mm;font:700 5.5mm Cambria,Georgia,serif}
+.surat .box{border:.4mm solid #0a3d91;border-radius:2mm;padding:2mm}
+.surat .data{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
+.surat .f{display:flex;gap:1.5mm;font-weight:700;min-height:6mm;align-items:flex-end}
+.surat .f span{width:29mm;flex:none}
+.surat .f u{flex:1;text-decoration:none;border-bottom:.3mm solid #0a3d91;color:#000;font-weight:400}
+.surat table{width:100%;border-collapse:collapse}
+.surat th{background:#0a3d91;color:#fff;padding:1mm;font-size:3mm;text-align:center}
+.surat td{border:.3mm solid #0a3d91;padding:0 1.5mm;height:5.2mm;color:#000;white-space:nowrap;text-align:center;font-size:3mm}
+.surat td:nth-child(2),.surat td:nth-child(5){text-align:left}
+.surat .ttd{display:grid;grid-template-columns:62mm 1fr 30mm 30mm;gap:2.5mm;align-items:stretch;height:20mm}
+.surat .ttd>i{align-self:center;text-align:center;font-weight:700}
+.surat .note{color:#000}
+.surat .sign{display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center}
+.surat .kaki{position:absolute;left:0;right:0;bottom:0;height:10mm;background:#0a3d91;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:0 7mm;font-weight:700}
+
+/* Tagihan A4 */
+.tagihan{width:210mm;min-height:296mm;padding:14mm;font:3.5mm/1.5 Arial,sans-serif;overflow:visible}
+.tagihan h2{text-align:center;margin:6mm 0 4mm;font-size:5mm}
+.tagihan table{width:100%;border-collapse:collapse;margin:4mm 0}
+.tagihan th,.tagihan td{border:.3mm solid #444;padding:1.2mm 2mm;font-size:3.2mm;color:#000}
+.tagihan .r{text-align:right}
+.tagihan tfoot td{font-weight:700}
+.tagihan .hormat{margin:10mm 0 0 auto;width:55mm;text-align:center}
+
+@media print{
+  html,body{background:#fff;margin:0;padding:0}
+  #app,#preview .bar{display:none!important}
+  #preview{position:static;background:none;overflow:visible}
+  #sheets{display:block;padding:0}
+  .page{break-after:page;break-inside:avoid;margin:0}
+  .page:last-child{break-after:auto}
+  .tagihan{break-inside:auto;min-height:0}
+  .tagihan tr{break-inside:avoid}
+}
