@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<script>if (!sessionStorage.getItem('mbl-masuk')) location.replace('loginadmin/index.html');</script>
+<script>if (!sessionStorage.getItem('mbl-token')) location.replace('loginadmin/index.html');</script>
 <title>Sistem AWB | Mitra Bisnis Logistik</title>
 <link rel="icon" href="assets/logo.png">
 <link rel="stylesheet" href="sistem.css">
@@ -22,7 +22,7 @@
       <button data-tab="tagihan">Tagihan</button>
       <button data-tab="tarif">Tarif</button>
       <button data-tab="atur">Pengaturan</button>
-      <button onclick="sessionStorage.removeItem('mbl-masuk');location.replace('loginadmin/index.html')">Keluar</button>
+      <button onclick="keluar()">Keluar</button>
     </nav>
   </header>
   <main id="view"></main>
@@ -42,6 +42,8 @@
 <script src="lib/qrcode.js"></script>
 <script src="hitung.js"></script>
 <script src="cetak.js"></script>
+<script src="data/server.js"></script>
+<script src="sync.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

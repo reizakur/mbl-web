@@ -6,23 +6,11 @@ const AWAL = {
   scan: [],
   barang: {}
 };
-let db;
-try { db = { ...structuredClone(AWAL), ...JSON.parse(localStorage.getItem(KUNCI) || '{}') }; db.set = { ...AWAL.set, ...db.set }; }
-catch { alert('Data tersimpan rusak. Pulihkan dari file backup di menu Pengaturan.'); db = structuredClone(AWAL); }
-
-const simpan = () => {
-  try { localStorage.setItem(KUNCI, JSON.stringify(db)); return true; }
-  catch { alert('Gagal menyimpan: penyimpanan browser penuh. Unduh backup lalu kecilkan logo.'); return false; }
-};
+let db = structuredClone(AWAL);
 const $ = (s, el = document) => el.querySelector(s);
 const view = $('#view');
 let draft, tab = 'buat';
 
-function resiBaru() {
-  const p = 'MBL-' + hariIni().slice(2).replace(/-/g, '') + '-';
-  const max = db.trx.filter(t => t.resi.startsWith(p)).reduce((m, t) => Math.max(m, +t.resi.slice(p.length)), 0);
-  return p + String(max + 1).padStart(3, '0');
-}
 const itemKosong = () => ({ jenis: '', qty: 1, kg: '', p: '', l: '', t: '', ket: '' });
 const trxBaru = () => ({
   id: '', resi: '', tanggal: hariIni(), awb: '', asal: 'CGK', tujuan: '', maskapai: '', flight: '', tglTerbang: hariIni(), jam: '',
@@ -133,18 +121,25 @@ function ringkas() {
     ${h.terlaluBerat ? '<div class="warn">Ada koli di atas 200 kg: surcharge tidak dihitung, isi manual di "Biaya lain".</div>' : ''}`;
 }
 
-function simpanTrx() {
+async function simpanTrx() {
   const h = H.hitung(draft, db.set);
   if (!h.koli || draft.items.some(i => Math.floor(H.num(i.qty)) !== H.num(i.qty) || H.num(i.qty) < 1 || H.num(i.kg) <= 0))
     return alert('Jumlah koli harus bilangan bulat minimal 1 dan berat per koli harus lebih dari 0.');
   if (h.total < 0) return alert('Diskon melebihi total biaya.');
   const sama = db.trx.find(t => t.id !== draft.id && t.awb === draft.awb);
   if (sama && !confirm(`AWB ${draft.awb} sudah dipakai di ${sama.resi}. Tetap simpan?`)) return;
-  const sebelum = db.trx.slice();
-  if (!draft.id) { draft.id = Date.now().toString(36); draft.resi = resiBaru(); db.trx.unshift(structuredClone(draft)); }
-  else db.trx[db.trx.findIndex(t => t.id === draft.id)] = structuredClone(draft);
-  if (!simpan()) { db.trx = sebelum; return; }
-  const id = draft.id;
+  const { idBaru, ver, ...isi } = structuredClone(draft);
+  if (!isi.id) { draft.idBaru = isi.id = idBaru || Date.now().toString(36) + Math.random().toString(36).slice(2, 6); db.trx.unshift(isi); }
+  else {
+    const i = db.trx.findIndex(t => t.id === isi.id);
+    if (i < 0 || versi('trx:' + isi.id) !== ver) return alert('Resi ini sudah diubah atau dihapus dari komputer lain. Buka lagi dari Daftar Resi.');
+    db.trx[i] = isi;
+  }
+  const id = isi.id, tombol = $('#f button.primary');
+  tombol.disabled = true;
+  const ok = await simpan();
+  tombol.disabled = false;
+  if (!ok) return;
   draft = trxBaru();
   go('daftar', id);
 }
@@ -174,13 +169,13 @@ function vDaftar(baru) {
       <td>${tombolCetak(t.id)}</td><td><button data-edit="${t.id}">Edit</button> <button class="danger" data-hapus="${t.id}">Hapus</button></td></tr>`;
     }).join('') || '<tr><td colspan="10" class="muted">Belum ada data.</td></tr>';
   };
-  isi();
+  isi(); segarkan = isi;
   $('#q').oninput = isi;
   view.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     const d = b.dataset;
     if (d.c) cetak(d.c, d.id);
-    if (d.edit) { draft = structuredClone(db.trx.find(t => t.id === d.edit)); go('buat'); }
+    if (d.edit) { draft = { ...structuredClone(db.trx.find(t => t.id === d.edit)), ver: versi('trx:' + d.edit) }; go('buat'); }
     if (d.bayar) { const t = db.trx.find(x => x.id === d.bayar); t.lunas = !t.lunas; simpan(); isi(); }
     if (d.hapus) {
       const t = db.trx.find(x => x.id === d.hapus);
@@ -212,7 +207,7 @@ function vTagihan() {
     $('#sum').innerHTML = `<div class="total">${rp(sum('total'))}</div><div>${l.length} resi · ${sum('chargeable')} kg</div>
       <div class="scroll"><table><tbody>${l.map((t, i) => `<tr><td>${esc(t.resi)}</td><td>${esc(tgl(t.tanggal))}</td><td>${esc(t.pengirim)}</td><td>${esc(t.tujuan)}</td><td class="num">${rp(hs[i].total)}</td></tr>`).join('')}</tbody></table></div>`;
   };
-  isi();
+  isi(); segarkan = isi;
   view.oninput = isi;
   $('#inv').onclick = () => {
     if (!$('#who').value) return alert('Pilih satu pengirim dulu untuk mencetak tagihan.');
@@ -248,9 +243,9 @@ function vScan() {
   };
   const riwayat = () => {
     const q = $('#q').value.toLowerCase();
-    $('#rows').innerHTML = db.scan.map((x, i) => ({ x, i, ...info(x) }))
+    $('#rows').innerHTML = db.scan.map(x => ({ x, ...info(x) }))
       .filter(({ x, barang }) => [x.kode, x.resi, x.gudang, x.status, barang].join(' ').toLowerCase().includes(q))
-      .slice(0, 300).map(({ x, i, barang }) => `<tr><td>${esc(new Date(x.waktu).toLocaleString('id-ID'))}</td><td>${esc(x.kode)}</td><td>${esc(x.resi)}</td><td>${esc(barang)}</td><td>${x.koli || ''}</td><td>${esc(x.gudang)}</td><td>${esc(x.status)}</td><td><button class="danger" data-i="${i}">Hapus</button></td></tr>`).join('') || '<tr><td colspan="8" class="muted">Belum ada scan.</td></tr>';
+      .slice(0, 300).map(({ x, barang }) => `<tr><td>${esc(new Date(x.waktu).toLocaleString('id-ID'))}</td><td>${esc(x.kode)}</td><td>${esc(x.resi)}</td><td>${esc(barang)}</td><td>${x.koli || ''}</td><td>${esc(x.gudang)}</td><td>${esc(x.status)}</td><td><button class="danger" data-i="${esc(kunciScan(x))}">Hapus</button></td></tr>`).join('') || '<tr><td colspan="8" class="muted">Belum ada scan.</td></tr>';
   };
   const proses = kode => {
     pilihan = { gudang: $('#gd').value, status: $('#st').value };
@@ -260,7 +255,7 @@ function vScan() {
     const ganda = db.scan.some(x => x.kode === kode && x.gudang === pilihan.gudang && x.status === pilihan.status);
     if (!ganda) {
       db.scan.unshift({ waktu: new Date().toISOString(), kode, resi: t?.resi || '', koli, ...pilihan });
-      if (!simpan()) db.scan.shift();
+      simpan();
     }
     const sudah = t ? new Set(db.scan.filter(x => x.resi === t.resi && x.gudang === pilihan.gudang && x.status === pilihan.status && x.koli).map(x => x.koli)).size : 0;
     $('#hasil').innerHTML = `${ganda ? '<p class="warn">Sudah pernah di-scan untuk gudang dan status ini.</p>' : ''}` + (t
@@ -271,7 +266,7 @@ function vScan() {
     if ($('#nm')) $('#nm').onsubmit = e => { e.preventDefault(); db.barang[kode] = $('#nama').value.trim(); simpan(); riwayat(); $('#kode').focus(); };
     riwayat();
   };
-  riwayat();
+  riwayat(); segarkan = riwayat;
   $('#q').oninput = riwayat;
   $('#kode').onkeydown = e => {
     if (e.key !== 'Enter') return;
@@ -281,7 +276,7 @@ function vScan() {
   };
   view.onclick = e => {
     const i = e.target.closest('button[data-i]')?.dataset.i;
-    if (i !== undefined && confirm('Hapus catatan scan ini?')) { db.scan.splice(i, 1); simpan(); riwayat(); }
+    if (i !== undefined && confirm('Hapus catatan scan ini?')) { db.scan = db.scan.filter(x => kunciScan(x) !== i); simpan(); riwayat(); }
   };
   $('#kode').focus();
 }
@@ -311,10 +306,8 @@ function vTarif() {
       const wb = XLSX.read(await file.arrayBuffer());
       const t = H.bacaTarif(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 }));
       if (!t.rute.length) throw new Error('Tidak ada baris tarif.');
-      const lama = db.tarif;
       db.tarif = { ...t, sumber: file.name };
-      if (!simpan()) db.tarif = lama;
-      else alert(`Berhasil: ${t.rute.length} baris rute.`);
+      if (await simpan()) alert(`Berhasil: ${t.rute.length} baris rute.`);
       vTarif();
     } catch (err) { alert('Gagal membaca file: ' + err.message); }
   };
@@ -336,14 +329,16 @@ function vAtur() {
     ${f('agen', 'Nama agen di label', 'text')}${f('margin', 'Margin per kg (Rp)')}${f('admin', 'Admin per SMU (Rp)')}${f('ppn', 'PPN (%)')}${f('minKg', 'Berat minimum (kg)')}${f('rekening', 'Info rekening di tagihan', 'text')}${f('printerLabel', 'Printer untuk label & struk', 'text')}${f('printerBiasa', 'Printer untuk surat & tagihan', 'text')}${f('gudang', 'Daftar gudang (pisahkan koma)', 'text')}${f('status', 'Daftar status (pisahkan koma)', 'text')}</div></div>
     <div class="card"><h2>Logo maskapai di label (opsional)</h2><div class="grid">
     ${db.tarif.maskapai.map(m => `<label>${esc(m)} ${s.logo[m] ? '✓' : ''}<input type="file" accept="image/png,image/jpeg" data-logo="${esc(m)}"></label>`).join('') || '<span class="muted">Impor tarif dulu.</span>'}</div></div>
-    <div class="card"><h2>Backup data</h2><p class="muted">Data tersimpan hanya di browser komputer ini. Unduh backup secara rutin. Membersihkan data browser akan menghapusnya.</p>
-    <div class="row"><button class="primary" id="bk">Unduh backup</button><label>Pulihkan dari backup<input type="file" id="rs" accept=".json"></label></div></div>`;
-  $('#s').oninput = e => { s[e.target.name] = e.target.type === 'number' ? H.num(e.target.value) : e.target.value; simpan(); };
+    <div class="card"><h2>Backup data</h2><p class="muted">Data tersimpan di komputer server dan dipakai bersama. Server membuat backup harian; unduh juga secara rutin dan simpan di tempat lain.</p>
+    <div class="row"><button class="primary" id="bk">Unduh backup</button><label>Pulihkan dari backup<input type="file" id="rs" accept=".json"></label></div>
+    ${localStorage.getItem(KUNCI) ? '<p>Browser ini masih menyimpan data lama (sebelum memakai server).</p><button id="lama">Unduh data lama browser ini</button>' : ''}</div>`;
+  if ($('#lama')) $('#lama').onclick = () => unduh('data-lama-mbl.json', localStorage.getItem(KUNCI), 'application/json');
+  $('#s').onchange = e => { db.set[e.target.name] = e.target.type === 'number' ? H.num(e.target.value) : e.target.value; simpan(); };
   view.querySelectorAll('[data-logo]').forEach(el => el.onchange = () => {
     const file = el.files[0]; if (!file) return;
     if (file.size > 200000) return alert('Ukuran logo maksimal 200 KB.');
     const r = new FileReader();
-    r.onload = () => { s.logo[el.dataset.logo] = r.result; simpan(); vAtur(); };
+    r.onload = () => { db.set.logo[el.dataset.logo] = r.result; simpan(); vAtur(); };
     r.readAsDataURL(file);
   });
   $('#bk').onclick = () => unduh(`backup-mbl-${hariIni()}.json`, JSON.stringify(db), 'application/json');
@@ -351,16 +346,17 @@ function vAtur() {
     try {
       const d = JSON.parse(await e.target.files[0].text());
       if (!Array.isArray(d.trx) || !d.set || !d.tarif) throw 0;
-      if (!confirm(`Ganti data sekarang (${db.trx.length} resi) dengan isi backup (${d.trx.length} resi)?`)) return;
+      if (!confirm(`Ganti data sekarang (${db.trx.length} resi) dengan isi backup (${d.trx.length} resi)? Ini berlaku untuk SEMUA komputer.`)) return;
       db = { ...structuredClone(AWAL), ...d }; db.set = { ...AWAL.set, ...d.set };
-      simpan(); draft = trxBaru(); go('buat');
+      if (await simpan()) alert('Data dipulihkan.');
+      draft = trxBaru(); go('buat');
     } catch { alert('File backup tidak valid.'); }
   };
 }
 
 /* ---------- Navigasi ---------- */
 function go(t, arg) {
-  tab = t; view.onclick = view.oninput = null;
+  tab = t; segarkan = null; view.onclick = view.oninput = null;
   document.querySelectorAll('header [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   ({ buat: vBuat, daftar: vDaftar, tagihan: vTagihan, scan: vScan, tarif: vTarif, atur: vAtur })[t](arg);
   window.scrollTo(0, 0);
@@ -368,5 +364,6 @@ function go(t, arg) {
 document.querySelectorAll('header [data-tab]').forEach(b => b.onclick = () => go(b.dataset.tab));
 $('#pvPrint').onclick = () => window.print();
 $('#pvClose').onclick = () => { $('#preview').hidden = true; };
-draft = trxBaru();
-go('buat');
+view.innerHTML = '<div class="card">Memuat data...</div>';
+tarik().then(() => { draft = trxBaru(); go('buat'); })
+  .catch(e => { view.innerHTML = `<div class="card warn">${esc(e.message)} <button onclick="location.reload()">Coba lagi</button></div>`; });
